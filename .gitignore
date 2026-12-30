@@ -1,0 +1,27 @@
+# Real cookies, session tokens and exported credentials are secrets.
+# Only the intentionally empty sample file(s) in samples/ may be tracked.
+**/*[Cc][Oo][Oo][Kk][Ii][Ee]*.txt
+**/*[Cc][Oo][Oo][Kk][Ii][Ee]*.json
+**/*[Cc][Oo][Oo][Kk][Ii][Ee]*.csv
+**/*[Cc][Oo][Oo][Kk][Ii][Ee]*.log
+**/*[Cc][Oo][Oo][Kk][Ii][Ee]*.bak
+!samples/*_sample_cookie.txt
+**/*_cookies/
+**/*_tokens/
+**/.wrangler/
+*.local.txt
+*.local.json
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.har
+*.pem
+*.key
+*.pfx
+*.p12
+*.kdbx
+*.log
+*.exe
