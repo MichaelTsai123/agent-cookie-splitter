@@ -9,7 +9,7 @@
 
 ## 為什麼需要拆
 
-ChatGPT 的 `__Secure-next-auth.session-token` 經常超過 5.1 KiB，整串塞不進單一 Cloudflare Secret。拆成 `CHATGPT_WEB_COOKIE_1` + `CHATGPT_WEB_COOKIE_2` 兩段分別存，程式讀取時串接即可。NextAuth 本身也會把長 token 切成 `.0`、`.1`、`.2`… 多個 cookie，本工具會先依序號正確接回，再重新均分。
+有些服務的 cookie 特別長，例如 Muse 的 cookie 經常超過 5.1 KiB，整串塞不進單一 Cloudflare Secret。拆成 `MUSE_WEB_COOKIE_1` + `MUSE_WEB_COOKIE_2` 兩段分別存，程式讀取時串接即可。ChatGPT 的 session-token 則可能被 NextAuth 切成 `.0`、`.1`、`.2`… 多個 cookie，本工具會先依序號正確接回，再依需要拆分（不夠長時一段就夠）。
 
 ## 用途範例
 
