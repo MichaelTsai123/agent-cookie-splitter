@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.9] - 2026-12-31
+
+### Fixed
+
+- README example corrected: the Muse cookie is the long one that
+  needs splitting.
+- Release workflow fix; launcher version info bumped to 1.2.9.
+  No functional changes from 1.2.8.
+
 ## [1.2.8] - 2026-12-30
 
 ### Added

@@ -1,18 +1,18 @@
 {
   "FixedFileInfo": {
-    "FileVersion": {"Major": 1, "Minor": 2, "Patch": 8, "Build": 0},
-    "ProductVersion": {"Major": 1, "Minor": 2, "Patch": 8, "Build": 0}
+    "FileVersion": {"Major": 1, "Minor": 2, "Patch": 9, "Build": 0},
+    "ProductVersion": {"Major": 1, "Minor": 2, "Patch": 9, "Build": 0}
   },
   "StringFileInfo": {
     "Comments": "Splits long cookie/session tokens for size-limited secret stores.",
     "CompanyName": "MichaelTsai123",
     "FileDescription": "agent-cookie-splitter - cookie token splitter GUI",
-    "FileVersion": "1.2.8",
+    "FileVersion": "1.2.9",
     "InternalName": "agent-cookie-splitter",
     "LegalCopyright": "MIT License",
     "OriginalFilename": "agent-cookie-splitter.exe",
     "ProductName": "agent-cookie-splitter",
-    "ProductVersion": "1.2.8"
+    "ProductVersion": "1.2.9"
   },
   "VarFileInfo": {"Translation": {"Lang": 1033, "Charset": 1200}},
   "IconPath": "icon.ico",
