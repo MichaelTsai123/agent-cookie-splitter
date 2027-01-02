@@ -23,7 +23,7 @@
 
 下載 Release 的 **`agent-cookie-splitter.exe`** 點兩下就能開（免安裝，產生的 cookie 檔放在 exe 同一資料夾）；或用 zip 版解壓後點兩下 `run-cookie-splitter-gui.bat`。exe 是未簽章的啟動器，Windows SmartScreen 可能跳警告，選「其他資訊 → 仍要執行」；它內嵌的就是本倉庫的 GUI 腳本，原始碼在 `tools/launcher/`，可自行核對與重建。
 
-![agent-cookie-splitter GUI](docs/images/gui.png)
+<p align="center"><img src="docs/images/gui.png" width="720" alt="agent-cookie-splitter GUI"><br><sub>GUI 主畫面（範例資料，Cookie 內容預設隱藏）</sub></p>
 
 1. 選服務：**Muse / ChatGPT / Claude / 自訂**，Secret 名稱範本會自動帶入（可改）。
 2. 按「從剪貼簿貼上」／「從檔案載入」輸入 Cookie；內容預設隱藏。若要直接編輯或貼到文字框，先勾選「顯示 Cookie」（上圖為範例資料）。
