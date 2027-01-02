@@ -1,110 +1,112 @@
 # agent-cookie-splitter
 
-把過長的 cookie / session token 拆成多段，依序複製到剪貼簿，讓你一段一段貼進有長度上限的 Secret 儲存空間（例如 Cloudflare Worker Secret 單一值上限約 5.1 KiB），後端再把各段串接還原。
+![PowerShell](https://img.shields.io/badge/PowerShell-5.1%20%7C%207-5391FE?logo=powershell&logoColor=white)
+![Platform](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white)
+![Version](https://img.shields.io/badge/Version-1.2.9-pink)
+![License](https://img.shields.io/badge/License-MIT-blue)
 
-> Split an over-long cookie / session token into segments and copy them
-> to the clipboard one at a time, for secret stores with a per-value
-> size limit (e.g. Cloudflare Worker secrets, ~5.1 KiB). The receiving
-> side concatenates the segments to restore the original value.
+English | [繁體中文](README.zh-TW.md)
 
-## 為什麼需要拆
+Split an over-long cookie / session token into segments and copy them to the clipboard one at a time, so you can paste them into a secret store with a per-value size limit (e.g. Cloudflare Worker secrets, ~5.1 KiB each). The receiving side concatenates the segments to restore the original value.
 
-有些服務的 cookie 特別長，例如 Muse 的 cookie 經常超過 5.1 KiB，整串塞不進單一 Cloudflare Secret。拆成 `MUSE_WEB_COOKIE_1` + `MUSE_WEB_COOKIE_2` 兩段分別存，程式讀取時串接即可。ChatGPT 的 session-token 則可能被 NextAuth 切成 `.0`、`.1`、`.2`… 多個 cookie，本工具會先依序號正確接回，再依需要拆分（不夠長時一段就夠）。
+## Why split
 
-## 用途範例
+Some services set very long cookies. The Muse cookie, for example, often exceeds 5.1 KiB and does not fit in a single Cloudflare secret. Split it into `MUSE_WEB_COOKIE_1` + `MUSE_WEB_COOKIE_2`, store each part separately, and concatenate them when reading. ChatGPT's session-token may be chunked by NextAuth into `.0`, `.1`, `.2`, … cookies; this tool first reassembles them in order, then splits as needed (one segment is enough if it is not that long).
 
-把 Muse / ChatGPT 的 cookie 拆段存進 Cloudflare Worker Secret，後端串接還原後即可使用。
+## Example use
 
-照著操作就好、不用懂原理的逐步流程見 [SOP.md](SOP.md)。
+Split a Muse / ChatGPT cookie into segments, store them as Cloudflare Worker secrets, and concatenate them on the backend to restore the original value.
 
-## 快速開始
+For a step-by-step walkthrough that needs no background knowledge, see [SOP.md](SOP.md) (currently in Traditional Chinese).
 
-需求：Windows + Windows PowerShell 5.1（系統內建）或 PowerShell 7。
+## Quick start
 
-下載 Release 的 **`agent-cookie-splitter.exe`** 點兩下就能開（免安裝，產生的 cookie 檔放在 exe 同一資料夾）；或用 zip 版解壓後點兩下 `run-cookie-splitter-gui.bat`。exe 是未簽章的啟動器，Windows SmartScreen 可能跳警告，選「其他資訊 → 仍要執行」；它內嵌的就是本倉庫的 GUI 腳本，原始碼在 `tools/launcher/`，可自行核對與重建。
+Requirements: Windows + Windows PowerShell 5.1 (built in) or PowerShell 7.
 
-<p align="center"><img src="docs/images/gui.png" width="720" alt="agent-cookie-splitter GUI"><br><sub>GUI 主畫面（範例資料，Cookie 內容預設隱藏）</sub></p>
+Download **`agent-cookie-splitter.exe`** from the Release and double-click to open it (no install; generated cookie files are written next to the exe), or use the zip version and double-click `run-cookie-splitter-gui.bat`. The exe is an unsigned launcher, so Windows SmartScreen may warn — choose "More info → Run anyway". It embeds this repository's GUI script; the source is in `tools/launcher/` and can be inspected and rebuilt.
 
-1. 選服務：**Muse / ChatGPT / Claude / 自訂**，Secret 名稱範本會自動帶入（可改）。
-2. 按「從剪貼簿貼上」／「從檔案載入」輸入 Cookie；內容預設隱藏。若要直接編輯或貼到文字框，先勾選「顯示 Cookie」（上圖為範例資料）。
-3. 選送到哪裡，按「生成檔案並拆分」：
-   - **Wrangler 直送（推薦）**：需先安裝 [Wrangler](https://developers.cloudflare.com/workers/wrangler/) 並 `wrangler login`，填 Worker 名稱後段落直接經 stdin 餵給 `wrangler secret bulk`，一次更新全部 Secret、只部署一個版本，不經剪貼簿、不落地暫存檔，還會自動清掉舊的多餘段落（例如上次拆 3 段、這次拆 2 段，`_3` 同次刪除，需 Wrangler 4.97+，舊版會警告改手動刪）。
-   - **剪貼簿（手動貼上）**：零依賴，依提示逐段貼到 Cloudflare 後台；缺點是值會經過剪貼簿（其他程式可讀、Win+V 歷史可能留存），舊的多餘段落也要自己刪。
-4. 工具會自動過濾（Muse 只留 `__Host-hatch_`/`hatch_`、Claude 只留 `sessionKey`/`lastActiveOrg`、ChatGPT 擷取並接回分段 session-token）。若勾選「自動生成 cookie 檔案」（預設不勾，只保留最新一份，舊的工具生成檔自動刪；你自己命名的檔案如 `cookie_muse_backup.txt` 不會被動），會在對應資料夾生成帶時間戳的 cookie 檔案（例如 `muse_cookies\cookie_muse_20261228-193500.txt`；ChatGPT 只存擷取後的 token，不存整段原始 header）。
-5. 用完按「清除內容」關閉視窗；若剪貼簿裡仍是剛貼上的 cookie 或工具複製的段落，會自動清掉（Win+V 歷史與雲端剪貼簿同步可能仍有留存）。
+<p align="center"><img src="docs/images/gui.png" width="720" alt="agent-cookie-splitter GUI"><br><sub>GUI main window (sample data; cookie contents hidden by default)</sub></p>
 
-網頁無法讀取其他網站的 HttpOnly cookie，所以 cookie 仍需從瀏覽器手動複製一次；貼上之後的過濾、存檔、拆分、更新全部自動。逐步操作見 [SOP.md](SOP.md)。
+1. Pick a service: **Muse / ChatGPT / Claude / Custom**. The secret name template is filled in automatically (editable).
+2. Enter the cookie with "Paste from clipboard" / "Load from file"; contents are hidden by default. To edit or paste into the text box directly, tick "Show Cookie" first (the screenshot above uses sample data).
+3. Choose a destination and click "Generate file and split":
+   - **Wrangler direct delivery (recommended)**: install [Wrangler](https://developers.cloudflare.com/workers/wrangler/) and run `wrangler login` first. Enter the Worker name and the segments are fed via stdin to `wrangler secret bulk`, updating all secrets in one deployment — no clipboard, no temp files. Stale extra segments are cleaned up automatically (e.g. 3 segments last time, 2 this time: `_3` is deleted in the same run; requires Wrangler 4.97+, older versions warn and ask you to delete manually).
+   - **Clipboard (manual paste)**: zero dependencies; paste each segment into the Cloudflare dashboard as prompted. Downsides: values pass through the clipboard (other programs can read it, Win+V history may retain it), and stale extra segments must be deleted by hand.
+4. The tool filters automatically (Muse keeps only `__Host-hatch_`/`hatch_`, Claude keeps only `sessionKey`/`lastActiveOrg`, ChatGPT extracts and reassembles the chunked session-token). If "Auto-generate cookie file" is ticked (off by default; only the latest file is kept and old tool-generated files are deleted — files you named yourself, e.g. `cookie_muse_backup.txt`, are never touched), a timestamped cookie file is written to the corresponding folder (e.g. `muse_cookies\cookie_muse_20261228-193500.txt`; for ChatGPT only the extracted token is stored, not the full original header).
+5. When done, click "Clear contents" and close the window. If the clipboard still holds the cookie you pasted or a segment the tool copied, it is cleared automatically (Win+V history and cloud clipboard sync may still retain copies).
 
-`.bat` 裡的 `-ExecutionPolicy Bypass` 只對這一次執行有效，不會更動系統設定；直接跑 `.ps1` 若被執行原則擋下，就是少了這一層。命令列版的雙擊啟動器在 `tools\run-split-cookie-cli.bat`（選檔視窗＋剪貼簿流程），一般使用者用不到。
+A web page cannot read another site's HttpOnly cookies, so the cookie still has to be copied from the browser once by hand; filtering, saving, splitting, and updating after that are automatic. See [SOP.md](SOP.md) (currently in Traditional Chinese) for the step-by-step flow.
 
-## 進階用法
+The `-ExecutionPolicy Bypass` in the `.bat` applies only to that single run and does not change system settings; running the `.ps1` directly without that layer may be blocked by the execution policy. The CLI double-click launcher is `tools\run-split-cookie-cli.bat` (file picker + clipboard flow); most users do not need it.
+
+## Advanced usage
 
 ```powershell
-# 直接指定檔案，跳過選檔視窗
+# Specify a file directly, skipping the file picker
 .\split-cookie.ps1 -Path .\cookie_chatgpt.txt
 
-# 用上下鍵在主控台選檔（不用滑鼠）
+# Pick a file with arrow keys in the console (no mouse)
 .\split-cookie.ps1 -ConsoleMenu
 
-# 從別的資料夾選檔
+# Pick from another folder
 .\split-cookie.ps1 -Folder .\local_cookies
 
-# 拆其他 cookie / token（原樣拆分，不做 ChatGPT 專屬擷取）
+# Split another cookie / token as-is (no ChatGPT-specific extraction)
 .\split-cookie.ps1 -Mode Raw -SecretNameTemplate 'MUSE_WEB_COOKIE_{0}'
 
-# 拆成三段
+# Split into three segments
 .\split-cookie.ps1 -Parts 3
 ```
 
-| 參數 | 說明 | 預設 |
+| Parameter | Description | Default |
 | --- | --- | --- |
-| `-Path` | cookie 檔案路徑，省略則開選檔視窗 | — |
-| `-Folder` | 選檔起始資料夾 | 腳本所在資料夾 |
-| `-Mode` | `ChatGPT` 擷取 session token；`Raw` 原樣拆分 | `ChatGPT` |
-| `-SecretNameTemplate` | 提示顯示的 Secret 名稱，`{0}` 代入段號 | `CHATGPT_WEB_COOKIE_{0}` |
-| `-Parts` | 拆成幾段 | `2` |
-| `-MinimumLength` | 短於此長度視為選錯檔、拒絕拆分 | `100` |
-| `-Destination` | `Clipboard` 手動貼上；`Wrangler` 直接更新 Secret | `Clipboard` |
-| `-WorkerName` | Wrangler 模式要更新的 Worker 名稱 | — |
-| `-ConsoleMenu` | 用上下鍵選檔，取代檔案視窗 | 關閉 |
-| `-Force` | Wrangler 模式跳過更新前確認 | 關閉 |
-| `-MaxSegmentBytes` | 單段 UTF-8 bytes 上限，超過會提示所需段數（0 為不限） | `5000` |
+| `-Path` | Cookie file path; omit to open the file picker | — |
+| `-Folder` | Starting folder for the file picker | Script folder |
+| `-Mode` | `ChatGPT` extracts the session token; `Raw` splits as-is | `ChatGPT` |
+| `-SecretNameTemplate` | Secret name shown in prompts; `{0}` is the segment number | `CHATGPT_WEB_COOKIE_{0}` |
+| `-Parts` | Number of segments | `2` |
+| `-MinimumLength` | Shorter than this is treated as the wrong file and refused | `100` |
+| `-Destination` | `Clipboard` for manual paste; `Wrangler` to update secrets directly | `Clipboard` |
+| `-WorkerName` | Worker to update in Wrangler mode | — |
+| `-ConsoleMenu` | Pick a file with arrow keys instead of the file dialog | Off |
+| `-Force` | Skip the confirmation before updating in Wrangler mode | Off |
+| `-MaxSegmentBytes` | Per-segment UTF-8 byte limit; warns with the required segment count when exceeded (0 = unlimited) | `5000` |
 
-完整說明：`Get-Help .\split-cookie.ps1 -Full`。
+Full help: `Get-Help .\split-cookie.ps1 -Full`.
 
-## 運作方式
+## How it works
 
-- `src/CookieSplitter.psm1` 是純函式模組（擷取、拆分、命名），不碰剪貼簿與檔案系統，可獨立測試。
-- `split-cookie.ps1` 是命令列介面，`cookie-splitter-gui.ps1` 是視窗介面，兩者共用同一模組。
-- GUI 預設只顯示長度，可手動顯示內容；執行時重新隱藏。Wrangler 原始輸出不會顯示在 GUI 或 CLI；剪貼簿在正常完成、取消或可處理的錯誤時會清除。
+- `src/CookieSplitter.psm1` is a pure-function module (extraction, splitting, naming) that does not touch the clipboard or filesystem and can be tested independently.
+- `split-cookie.ps1` is the CLI and `cookie-splitter-gui.ps1` is the GUI; both share the same module.
+- The GUI shows only the length by default; contents can be shown manually and are hidden again when running. Raw Wrangler output is never shown in the GUI or CLI; the clipboard is cleared on normal completion, cancellation, or handled errors.
 
-## 安全須知
+## Security notes
 
-**cookie 等同登入憑證，跟密碼同等級。**
+**A cookie is a login credential, on par with a password.**
 
-- 真實 cookie 檔案**絕對不要 commit 進 git**。`.gitignore` 排除常見憑證檔名與匯出格式；已被追蹤的檔案仍需自行檢查。推送前檢查 `git status` 並執行 `./tools/Test-RepositorySecrets.ps1`。
-- 一旦真 cookie 被提交或外洩，即使之後刪除，Git 歷史與他人 clone 都可能留有副本——立即透過服務的工作階段管理撤銷或更新憑證，僅登出本機不一定足夠。
-- 剪貼簿模式不連網；Wrangler 模式會把段落上傳到 Cloudflare（經你本機的 Wrangler 登入），除此之外不連任何服務。
+- **Never commit** a real cookie file to git. `.gitignore` excludes common credential filenames and export formats; already-tracked files still need checking yourself. Before pushing, check `git status` and run `./tools/Test-RepositorySecrets.ps1`.
+- Once a real cookie is committed or leaked, deleting it later may not help — git history and other people's clones may retain copies. Immediately revoke or rotate the credential through the service's session management; signing out locally alone may not be enough.
+- Clipboard mode makes no network connections. Wrangler mode uploads the segments to Cloudflare (through your local Wrangler login) and contacts no other service.
 
-另外提醒：用 cookie 讓程式自動操作 ChatGPT／Claude 網頁版，可能違反該服務條款、帳號有被限制的風險；有官方 API 可用時優先用官方 API。
+Also note: using a cookie to automate the ChatGPT / Claude web apps may violate those services' terms and put the account at risk of restriction. Prefer the official API when one is available.
 
-詳見 [SECURITY.md](SECURITY.md)。
+See [SECURITY.md](SECURITY.md) for details.
 
-## 開發
+## Development
 
 ```powershell
-# 推送前檢查已追蹤的檔名及常見憑證格式
+# Check tracked filenames and common credential formats before pushing
 ./tools/Test-RepositorySecrets.ps1
 
-# 單元測試（Pester 5）
+# Unit tests (Pester 5)
 Invoke-Pester ./tests
 
-# 靜態檢查（PSScriptAnalyzer）
+# Static analysis (PSScriptAnalyzer)
 Invoke-ScriptAnalyzer -Path . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
 ```
 
-CI 會在 `windows-latest` 上跑同樣的測試與檢查（`.github/workflows/ci.yml`）。
+CI runs the same tests and checks on `windows-latest` (`.github/workflows/ci.yml`).
 
-## 授權
+## License
 
 [MIT](LICENSE)
